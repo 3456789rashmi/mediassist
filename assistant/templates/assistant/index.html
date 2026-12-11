@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>MediAssist</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 720px; margin: 30px auto; padding: 0 16px; }
+    .box { border: 1px solid #ccc; border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+    #chat div { margin: 10px 0; }
+    .user { font-weight: bold; }
+    .src { font-size: 12px; color: #666; }
+    input[type=text] { width: 75%; padding: 8px; }
+    button { padding: 8px 14px; }
+    .warn { font-size: 12px; color: #b00; }
+  </style>
+</head>
+<body>
+  <h2>MediAssist: Document Q&A</h2>
+  <p class="warn">Not medical advice. Answers come only from uploaded documents.</p>
+
+  <div class="box">
+    <input type="file" id="file" accept=".pdf">
+    <button onclick="upload()">Upload PDF</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="box">
+    <div id="chat"></div>
+    <input type="text" id="q" placeholder="Ask a question about your document">
+    <button onclick="ask()">Ask</button>
+  </div>
+
+<script>
+async function upload() {
+  const f = document.getElementById('file').files[0];
+  if (!f) return;
+  const s = document.getElementById('status');
+  s.textContent = 'Uploading and indexing... (can take a minute)';
+  const fd = new FormData(); fd.append('file', f);
+  const r = await fetch('/api/upload/', { method: 'POST', body: fd });
+  const d = await r.json();
+  s.textContent = r.ok ? `Done: ${d.title} (${d.chunks_stored} chunks)` : (d.error || 'Failed');
+}
+async function ask() {
+  const input = document.getElementById('q');
+  const q = input.value.trim(); if (!q) return;
+  const chat = document.getElementById('chat');
+  chat.innerHTML += `<div class="user">You: ${q.replace(/</g,'&lt;')}</div>`;
+  input.value = '';
+  const r = await fetch('/api/ask/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question: q })
+  });
+  const d = await r.json();
+  const src = (d.sources || []).map(s => `${s.title} p.${s.page}`).join(', ');
+  const text = (d.answer || d.error || '').replace(/</g,'&lt;');
+  chat.innerHTML += `<div>Assistant: ${text}` + (src ? `<div class="src">Sources: ${src}</div>` : '') + `</div>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+django
+djangorestframework
+chromadb
+google-genai
+pypdf
+python-dotenv
+gunicorn
+whitenoise
